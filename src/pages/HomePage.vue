@@ -1,0 +1,204 @@
+<template>
+  <section
+    class="w-full max-w-4xl mx-auto mt-10 p-6 rounded-2xl shadow-card bg-slate-800/70 backdrop-blur-md"
+  >
+    <div
+      class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6"
+    >
+      <div class="flex flex-1 items-center gap-3">
+        <UiInput
+          v-model="searchTerm"
+          placeholder="Search todos..."
+          class="flex-1"
+        />
+        <UiSelect
+          v-model="filterStatus"
+          :options="filterOptions"
+          class="w-48"
+        />
+      </div>
+
+      <UiButton
+        @click="toggleAddForm"
+        variant="success"
+        class="flex items-center gap-2"
+      >
+        <span class="text-lg">+</span>
+        {{ showAddForm ? "Close" : "Add Todo" }}
+      </UiButton>
+    </div>
+
+    <div v-if="showAddForm" class="bg-gray-900 p-4 rounded-xl mb-6">
+      <label class="block mb-2 text-sm font-medium text-gray-300"
+        >New Todo</label
+      >
+      <UiInput v-model="newTodoTitle" placeholder="Enter todo title..." />
+      <div class="flex gap-3 mt-4">
+        <UiButton variant="primary" @click="saveNewTodo">Save</UiButton>
+        <UiButton variant="secondary" @click="toggleAddForm">Cancel</UiButton>
+      </div>
+    </div>
+
+    <div v-if="filteredTodos.length" class="space-y-5">
+      <div
+        v-for="todo in filteredTodos"
+        :key="todo.id"
+        class="p-5 rounded-2xl shadow-card bg-gray-800 flex flex-col gap-4"
+      >
+        <div class="flex justify-between items-center">
+          <h2
+            class="text-lg font-semibold text-blue-400 cursor-pointer"
+            @click="$router.push(`/todo/${todo.id}`)"
+          >
+            {{ todo.title }}
+          </h2>
+
+          <div class="flex gap-3 items-center">
+            <span
+              :class="[
+                'text-sm font-medium px-3 py-1 rounded-full border',
+                todo.completed
+                  ? 'border-green-500 text-green-400 bg-green-500/10'
+                  : 'border-yellow-500 text-yellow-400 bg-yellow-500/10',
+              ]"
+            >
+              {{ todo.completed ? "Completed" : "Pending" }}
+            </span>
+
+            <UiButton variant="primary" @click="startEdit(todo)">Edit</UiButton>
+            <UiButton variant="danger" @click="remove(todo.id)"
+              >Delete</UiButton
+            >
+          </div>
+        </div>
+
+        <div
+          v-if="editingTodo?.id === todo.id"
+          class="bg-gray-900 p-4 rounded-xl"
+        >
+          <label class="block mb-2 text-sm font-medium text-gray-300"
+            >Title</label
+          >
+          <UiInput v-model="editingTodo.title" />
+
+          <div class="flex items-center gap-2 mt-3">
+            <input
+              type="checkbox"
+              v-model="editingTodo.completed"
+              class="w-4 h-4"
+            />
+            <span class="text-gray-300">Completed</span>
+          </div>
+
+          <div class="flex gap-3 mt-4">
+            <UiButton variant="primary" @click="saveEdit">Save</UiButton>
+            <UiButton variant="secondary" @click="cancelEdit">Cancel</UiButton>
+          </div>
+        </div>
+
+        <div
+          v-if="deletingTodoId === todo.id"
+          class="bg-gray-900 p-4 rounded-xl"
+        >
+          <p class="text-red-400 mb-3">
+            Are you sure you want to delete this todo?
+          </p>
+
+          <div class="flex gap-3">
+            <UiButton variant="danger" @click="confirmDelete(todo.id)">
+              Delete
+            </UiButton>
+            <UiButton variant="secondary" @click="cancelDelete">
+              Cancel
+            </UiButton>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <p v-else class="text-center text-gray-400 mt-8">No todos found.</p>
+  </section>
+</template>
+
+<script setup lang="ts">
+import { ref, computed, onMounted } from "vue";
+import { useTodoStore } from "@/stores/todoStore";
+import UiButton from "@/components/ui/Button.vue";
+import UiInput from "@/components/ui/Input.vue";
+import UiSelect from "@/components/ui/Select.vue";
+import type { Todo } from "@/types/todo";
+
+const store = useTodoStore();
+
+const searchTerm = ref("");
+const filterStatus = ref("all");
+const editingTodo = ref<Todo | null>(null);
+const showAddForm = ref(false);
+const newTodoTitle = ref("");
+const deletingTodoId = ref<number | null>(null);
+
+const filterOptions = [
+  { value: "all", label: "All" },
+  { value: "completed", label: "Completed" },
+  { value: "incomplete", label: "Incomplete" },
+];
+
+const filteredTodos = computed(() => {
+  return store.todos.filter((t) => {
+    const matchesSearch = t.title
+      .toLowerCase()
+      .includes(searchTerm.value.toLowerCase());
+    const matchesFilter =
+      filterStatus.value === "all" ||
+      (filterStatus.value === "completed" && t.completed) ||
+      (filterStatus.value === "incomplete" && !t.completed);
+    return matchesSearch && matchesFilter;
+  });
+});
+
+onMounted(async () => {
+  await store.loadTodos();
+});
+
+function toggleAddForm() {
+  showAddForm.value = !showAddForm.value;
+}
+
+async function saveNewTodo() {
+  const title = newTodoTitle.value.trim();
+  if (!title) return;
+  await store.addTodo(title);
+  newTodoTitle.value = "";
+  showAddForm.value = false;
+}
+
+function startEdit(todo: Todo) {
+  deletingTodoId.value = null;
+  editingTodo.value = { ...todo };
+}
+
+async function saveEdit() {
+  if (editingTodo.value) {
+    await store.updateTodo(editingTodo.value);
+    editingTodo.value = null;
+  }
+}
+
+function cancelEdit() {
+  editingTodo.value = null;
+}
+
+function remove(id: number) {
+  editingTodo.value = null;
+  deletingTodoId.value = id;
+}
+
+async function confirmDelete(id: number) {
+  await store.deleteTodo(id);
+  deletingTodoId.value = null;
+}
+
+function cancelDelete() {
+  deletingTodoId.value = null;
+}
+</script>
