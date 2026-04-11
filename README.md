@@ -1,5 +1,30 @@
-# Vue 3 + TypeScript + Vite
+# 📝 TaskForge - Vue implementation
 
-This template should help get you started developing with Vue 3 and TypeScript in Vite. The template uses Vue 3 `<script setup>` SFCs, check out the [script setup docs](https://v3.vuejs.org/api/sfc-script-setup.html#sfc-script-setup) to learn more.
+A fast, modern, and responsive **TaskForge System** application built with **Vue (TypeScript)**, **Vite**, **Tailwind CSS v4**, and **shadcn/ui**, featuring offline persistence via **Dexie.js (IndexedDB)**.  
+The app supports searching, filtering, editing, and deleting — all within a clean, accessible UI.
 
-Learn more about the recommended Project Setup and IDE Support in the [Vue Docs TypeScript Guide](https://vuejs.org/guide/typescript/overview.html#project-setup).
+---
+
+## 🌟 Features
+
+- Add, edit, and delete todos with instant feedback.
+- Search todos by title.
+- Filter by status: completed / incomplete / all.
+- View detailed todo pages (ID, title, and status)
+- Offline support using IndexedDB (via Dexie.js).
+- Paginated todo list (10 items per page)
+- Inline editing & delete confirmation modals
+- Dark-themed, accessible UI using **Tailwind v4** + **shadcn/ui**
+- Modular, maintainable architecture
+
+---
+
+## 🌐 Part of TaskForge Ecosystem
+
+This project is part of the **TaskForge** system.
+
+Explore other implementations:
+
+- Core → https://github.com/ibeO-GH/taskforge
+- Next.js → https://github.com/ibeO-GH/taskforge-next
+- React → https://github.com/ibeO-GH/taskforge-react
